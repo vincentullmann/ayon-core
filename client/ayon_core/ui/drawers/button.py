@@ -542,7 +542,6 @@ class ButtonDrawer:
             if widget
             else not option.icon.isNull()  # type: ignore
         )
-        has_icon = not option.icon.isNull()
 
         # Determine appropriate padding
         if has_icon and not option.text:  # type: ignore

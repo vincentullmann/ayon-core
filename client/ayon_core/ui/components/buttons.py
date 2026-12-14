@@ -200,7 +200,6 @@ class AYButton(StyleMixin, QtWidgets.QPushButton):
         return super().sizeHint()
 
     def paintEvent(self, arg__1: QtGui.QPaintEvent) -> None:
-        p = QtGui.QPainter(self)
         option = QtWidgets.QStyleOptionButton()
         self.initStyleOption(option)
         # override rect set by stylesheet
@@ -213,7 +212,10 @@ class AYButton(StyleMixin, QtWidgets.QPushButton):
             option.rect = QtCore.QRect(0, 0, size.width(), size.height())
         else:
             self.setFixedHeight(size.height())  # draw
-        return get_ayon_style().drawControl(
+        # Create the painter only once sizing is done, so an error in
+        #   sizing cannot leave it active on the window's backing store.
+        p = QtGui.QPainter(self)
+        get_ayon_style().drawControl(
             QtWidgets.QStyle.ControlElement.CE_PushButton, option, p, self
         )
 

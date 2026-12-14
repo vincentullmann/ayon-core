@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import pytest
+from ayon_core.ui.components import buttons as buttons_module
 from ayon_core.ui.components.buttons import AYButton, AYButtonMenu
 from ayon_core.ui.components.container import AYContainer
 from qtpy import QtCore, QtGui, QtWidgets
@@ -452,3 +454,64 @@ def test_aybuttonmenu_popup_close_on_button_press_does_not_reopen(
     assert btn._dropdown.isVisible() is False, (
         "Dropdown must not reopen in the same close/release click cycle"
     )
+
+
+class _FailingSizeHintButton(AYButton):
+    """AYButton whose sizeHint raises, like a style sizer error."""
+
+    def sizeHint(self) -> QtCore.QSize:
+        raise AttributeError("sizeHint failed")
+
+
+def test_aybutton_paint_event_ends_painter_on_error(
+    qtbot, monkeypatch
+) -> None:
+    """An error while painting must not leave the painter active.
+
+    An active painter stays on the window backing store and breaks every
+    later repaint ("A paint device can only be painted by one painter").
+    """
+    painters: list[QtGui.QPainter] = []
+
+    class _RecordingPainter(QtGui.QPainter):
+        def __init__(self, *args) -> None:
+            super().__init__(*args)
+            painters.append(self)
+
+    monkeypatch.setattr(buttons_module.QtGui, "QPainter", _RecordingPainter)
+    btn = _FailingSizeHintButton("Test")
+    qtbot.addWidget(btn)
+    btn.resize(120, 30)
+
+    with pytest.raises(AttributeError):
+        btn.grab()
+
+    assert not [painter for painter in painters if painter.isActive()]
+
+
+class _ItemIconOption(QStyleOptionButton):
+    """Button option whose 'icon' is not a QIcon.
+
+    PySide can hand back a stale wrapper of another type (seen as a
+    'QStandardItem') for the 'icon' member of a style option.
+    """
+
+    @property
+    def icon(self):  # type: ignore[override]
+        return QtGui.QStandardItem()
+
+
+def test_aybutton_size_from_contents_uses_widget_icon(qtbot) -> None:
+    """Sizing a button with a widget must not read 'option.icon'."""
+    from ayon_core.ui.style_types import get_ayon_style
+
+    btn = AYButton("Test")
+    qtbot.addWidget(btn)
+    option = _ItemIconOption()
+    btn.initStyleOption(option)
+
+    size = get_ayon_style().sizeFromContents(
+        QStyle.ContentsType.CT_PushButton, option, btn.size(), btn
+    )
+
+    assert size.isValid()
