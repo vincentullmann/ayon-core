@@ -25,19 +25,21 @@ import tempfile
 import threading
 import configparser
 import contextlib
-import sqlite3
 import warnings
 import copy
 from datetime import datetime
 from abc import ABC, abstractmethod
 from functools import lru_cache
-from typing import Callable, Generator, Any
+from typing import TYPE_CHECKING, Callable, Generator, Any
 from urllib.parse import urlencode
 
 import platformdirs
 import ayon_api
 
 from .cache import NestedCacheItem, CacheItem
+
+if TYPE_CHECKING:
+    import sqlite3
 
 _PLACEHOLDER = object()
 
@@ -1098,6 +1100,9 @@ class LocalPreferences(ASettingRegistry):
                 returned.
 
         """
+        # Lazy, some hosts ship Python without '_sqlite3' (e.g. Substance)
+        import sqlite3
+
         for attempt in range(2):
             try:
                 with self._connect() as connection:
@@ -1171,6 +1176,9 @@ class LocalPreferences(ASettingRegistry):
 
     def _is_database_broken(self) -> bool:
         """Whether the database exists and is broken."""
+        # Lazy, some hosts ship Python without '_sqlite3' (e.g. Substance)
+        import sqlite3
+
         if not os.path.exists(self._filepath):
             return False
         try:
@@ -1194,6 +1202,9 @@ class LocalPreferences(ASettingRegistry):
         access. That also makes it safe to use from any thread. Every
         statement is committed on its own, unless a transaction is begun.
         """
+        # Lazy, some hosts ship Python without '_sqlite3' (e.g. Substance)
+        import sqlite3
+
         os.makedirs(os.path.dirname(self._filepath), exist_ok=True)
         connection = sqlite3.connect(
             self._filepath, timeout=self._timeout, isolation_level=None

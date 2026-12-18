@@ -4,15 +4,17 @@ import atexit
 import hashlib
 import os
 import shutil
-import sqlite3
 import tempfile
 import threading
 import time
 import weakref
 from pathlib import Path
-from typing import BinaryIO, Callable
+from typing import TYPE_CHECKING, BinaryIO, Callable
 
 from ayon_core.lib import Logger
+
+if TYPE_CHECKING:
+    import sqlite3
 
 logger = Logger.get_logger(__name__)
 
@@ -190,6 +192,9 @@ class ImageCache:
         Raises:
             RuntimeError: If the runtime SQLite version is below 3.7.0.
         """
+        # Lazy, some hosts ship Python without '_sqlite3' (e.g. Substance)
+        import sqlite3
+
         min_version = (3, 7, 0)
         if sqlite3.sqlite_version_info < min_version:
             raise RuntimeError(
@@ -319,6 +324,9 @@ class ImageCache:
             base_delay: Seconds to wait between attempts (multiplied
                 by the attempt number).
         """
+        # Lazy, some hosts ship Python without '_sqlite3' (e.g. Substance)
+        import sqlite3
+
         for attempt in range(retries):
             try:
                 conn.execute("PRAGMA journal_mode=WAL")
@@ -348,6 +356,9 @@ class ImageCache:
         Returns:
             A new ``sqlite3.Connection`` configured with busy_timeout.
         """
+        # Lazy, some hosts ship Python without '_sqlite3' (e.g. Substance)
+        import sqlite3
+
         return sqlite3.connect(
             str(self._db_path), timeout=10, check_same_thread=False
         )
